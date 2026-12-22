@@ -2,32 +2,34 @@
 <html lang="de">
 <head>
   <meta charset="utf-8">
-  <!-- Falls Karel zu klein oder abgeschnitten ist: width anpassen (z. B. 1100 oder 1400) -->
-  <meta name="viewport" content="width=1280">
-  <title>Karel The Robot</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Karel</title>
   <script src="https://cjrtnc.leaningtech.com/5.1/loader.js"></script>
   <style>
-    html, body { margin: 0; height: 100%; overflow: hidden; background: #fff; }
-    #display { width: 100vw; height: 100vh; height: 100dvh; }
-    #status { position: fixed; left: 12px; bottom: 12px; font: 16px system-ui, sans-serif; color: #444; }
+    html, body { margin: 0; height: 100%; }
+    #display { width: 100%; height: calc(100% - 2em); }
+    #status { margin: 0; height: 2em; line-height: 2em; padding: 0 8px; font: 14px sans-serif; }
   </style>
 </head>
 <body>
   <div id="display"></div>
-  <div id="status">Karel wird geladen …</div>
+  <p id="status">Lade …</p>
   <script type="module">
     const status = document.getElementById("status");
     try {
+      // karel.jar must be in the same folder as this index.html
+      const url = new URL("karel.jar", location.href);
+      const res = await fetch(url, { method: "HEAD" });
+      if (!res.ok) throw new Error("karel.jar nicht gefunden (" + res.status + "): " + url.pathname);
+
       await cheerpjInit();
       cheerpjCreateDisplay(-1, -1, document.getElementById("display"));
-      setTimeout(() => status.remove(), 15000);
-      // "/app/" steht für die oberste Ebene der Website, dahinter folgt der Ordner dieser Seite
-      const folder = location.pathname.replace(/[^/]*$/, "");
-      const exitCode = await cheerpjRunJar("/app" + folder + "karel.jar");
-      if (exitCode !== 0) throw new Error("Java wurde mit Code " + exitCode + " beendet");
+      status.textContent = "Karel läuft";
+      // /app/ is the root of the website, so keep the folder part of the address
+      const code = await cheerpjRunJar("/app" + decodeURIComponent(url.pathname));
+      status.textContent = "Java beendet mit Code " + code;
     } catch (e) {
       status.textContent = "Fehler: " + e.message;
-      document.body.append(status);
     }
   </script>
 </body>
